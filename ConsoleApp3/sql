@@ -1,0 +1,417 @@
+-- Создаём базу данных
+IF DB_ID('leasing_company') IS NULL
+BEGIN
+    CREATE DATABASE leasing_company
+    COLLATE Cyrillic_General_CI_AS;
+END
+GO
+
+USE leasing_company;
+GO
+-- ==========================================
+-- 1. ROLE (Роли)
+-- ==========================================
+CREATE TABLE Role (
+    id_role INT PRIMARY KEY IDENTITY(1,1),
+    role_name VARCHAR(50) NOT NULL,
+    description VARCHAR(MAX)
+);
+GO
+
+-- ==========================================
+-- 2. BRANCH (Филиалы)
+-- ==========================================
+CREATE TABLE Branch (
+    id_branch INT PRIMARY KEY IDENTITY(1,1),
+    branch_name VARCHAR(100) NOT NULL,
+    address VARCHAR(255),
+    phone VARCHAR(20),
+    email VARCHAR(100),
+    city VARCHAR(50)
+);
+GO
+
+-- ==========================================
+-- 3. EMPLOYEE (Сотрудники — ФИО раздельно)
+-- ==========================================
+CREATE TABLE Employee (
+    id_employee INT PRIMARY KEY IDENTITY(1,1),
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    middle_name VARCHAR(50),
+    id_role INT,
+    id_branch INT,
+    phone VARCHAR(20),
+    email VARCHAR(100),
+    hire_date DATE,
+    salary DECIMAL(10,2),
+    FOREIGN KEY (id_role) REFERENCES Role(id_role),
+    FOREIGN KEY (id_branch) REFERENCES Branch(id_branch)
+);
+GO
+
+-- ==========================================
+-- 4. CLIENT TYPE
+-- ==========================================
+CREATE TABLE ClientType (
+    id_client_type INT PRIMARY KEY IDENTITY(1,1),
+    type_name VARCHAR(50) NOT NULL
+);
+GO
+
+-- ==========================================
+-- 5. CLIENT (Клиенты — ФИО раздельно)
+-- ==========================================
+CREATE TABLE Client (
+    id_client INT PRIMARY KEY IDENTITY(1,1),
+    id_client_type INT,
+    first_name VARCHAR(50),
+    last_name VARCHAR(50),
+    middle_name VARCHAR(50),
+    company_name VARCHAR(150),
+    inn VARCHAR(12),
+    kpp VARCHAR(9),
+    phone VARCHAR(20),
+    email VARCHAR(100),
+    address VARCHAR(255),
+    registration_date DATE,
+    credit_rating INT,
+    FOREIGN KEY (id_client_type) REFERENCES ClientType(id_client_type)
+);
+GO
+
+-- ==========================================
+-- 6. SUPPLIER (Поставщики)
+-- ==========================================
+CREATE TABLE Supplier (
+    id_supplier INT PRIMARY KEY IDENTITY(1,1),
+    supplier_name VARCHAR(150) NOT NULL,
+    contact_person VARCHAR(100),
+    phone VARCHAR(20),
+    email VARCHAR(100),
+    address VARCHAR(255),
+    inn VARCHAR(12),
+    rating INT
+);
+GO
+
+-- ==========================================
+-- 7. VEHICLE CATEGORY
+-- ==========================================
+CREATE TABLE VehicleCategory (
+    id_category INT PRIMARY KEY IDENTITY(1,1),
+    category_name VARCHAR(50) NOT NULL,
+    description VARCHAR(MAX)
+);
+GO
+
+-- ==========================================
+-- 8. LEASING OBJECT
+-- ==========================================
+CREATE TABLE LeasingObject (
+    id_object INT PRIMARY KEY IDENTITY(1,1),
+    id_supplier INT,
+    id_category INT,
+    object_name VARCHAR(150),
+    brand VARCHAR(50),
+    model VARCHAR(50),
+    year INT,
+    vin VARCHAR(17),
+    license_plate VARCHAR(20),
+    cost DECIMAL(12,2),
+    purchase_date DATE,
+    status VARCHAR(20),
+    FOREIGN KEY (id_supplier) REFERENCES Supplier(id_supplier),
+    FOREIGN KEY (id_category) REFERENCES VehicleCategory(id_category)
+);
+GO
+
+-- ==========================================
+-- 9. CONTRACT TYPE
+-- ==========================================
+CREATE TABLE ContractType (
+    id_contract_type INT PRIMARY KEY IDENTITY(1,1),
+    type_name VARCHAR(50) NOT NULL,
+    description VARCHAR(MAX)
+);
+GO
+
+-- ==========================================
+-- 10. LEASING CONTRACT
+-- ==========================================
+CREATE TABLE LeasingContract (
+    id_contract INT PRIMARY KEY IDENTITY(1,1),
+    id_client INT,
+    id_object INT,
+    id_employee INT,
+    id_contract_type INT,
+    contract_number VARCHAR(30),
+    start_date DATE,
+    end_date DATE,
+    advance_amount DECIMAL(12,2),
+    total_amount DECIMAL(12,2),
+    interest_rate DECIMAL(5,2),
+    status VARCHAR(20),
+    created_at DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (id_client) REFERENCES Client(id_client),
+    FOREIGN KEY (id_object) REFERENCES LeasingObject(id_object),
+    FOREIGN KEY (id_employee) REFERENCES Employee(id_employee),
+    FOREIGN KEY (id_contract_type) REFERENCES ContractType(id_contract_type)
+);
+GO
+
+-- ==========================================
+-- 11. PAYMENT METHOD
+-- ==========================================
+CREATE TABLE PaymentMethod (
+    id_payment_method INT PRIMARY KEY IDENTITY(1,1),
+    method_name VARCHAR(50) NOT NULL
+);
+GO
+
+-- ==========================================
+-- 12. PAYMENT SCHEDULE
+-- ==========================================
+CREATE TABLE PaymentSchedule (
+    id_payment INT PRIMARY KEY IDENTITY(1,1),
+    id_contract INT,
+    id_payment_method INT,
+    payment_number INT,
+    due_date DATE,
+    paid_date DATE,
+    amount DECIMAL(12,2),
+    penalty DECIMAL(10,2),
+    status VARCHAR(20),
+    FOREIGN KEY (id_contract) REFERENCES LeasingContract(id_contract),
+    FOREIGN KEY (id_payment_method) REFERENCES PaymentMethod(id_payment_method)
+);
+GO
+
+-- ==========================================
+-- 13. INSURANCE
+-- ==========================================
+CREATE TABLE Insurance (
+    id_insurance INT PRIMARY KEY IDENTITY(1,1),
+    id_contract INT,
+    insurance_company VARCHAR(100),
+    policy_number VARCHAR(50),
+    start_date DATE,
+    end_date DATE,
+    premium_amount DECIMAL(10,2),
+    coverage_type VARCHAR(50),
+    FOREIGN KEY (id_contract) REFERENCES LeasingContract(id_contract)
+);
+GO
+
+-- ==========================================
+-- 14. MAINTENANCE
+-- ==========================================
+CREATE TABLE Maintenance (
+    id_maintenance INT PRIMARY KEY IDENTITY(1,1),
+    id_object INT,
+    maintenance_date DATE,
+    description VARCHAR(MAX),
+    cost DECIMAL(10,2),
+    service_center VARCHAR(100),
+    mileage INT,
+    FOREIGN KEY (id_object) REFERENCES LeasingObject(id_object)
+);
+GO
+
+-- ==========================================
+-- 15. DOCUMENT
+-- ==========================================
+CREATE TABLE Document (
+    id_document INT PRIMARY KEY IDENTITY(1,1),
+    id_contract INT,
+    document_type VARCHAR(50),
+    file_path VARCHAR(255),
+    upload_date DATE,
+    uploaded_by INT,
+    FOREIGN KEY (id_contract) REFERENCES LeasingContract(id_contract),
+    FOREIGN KEY (uploaded_by) REFERENCES Employee(id_employee)
+);
+GO
+
+-- ==========================================
+-- 16. AUDIT LOG
+-- ==========================================
+CREATE TABLE AuditLog (
+    id_log INT PRIMARY KEY IDENTITY(1,1),
+    id_employee INT,
+    action VARCHAR(50),
+    table_name VARCHAR(50),
+    record_id INT,
+    action_date DATETIME DEFAULT GETDATE(),
+    details VARCHAR(MAX),
+    FOREIGN KEY (id_employee) REFERENCES Employee(id_employee)
+);
+GO
+USE leasing_company;
+GO
+-- РОЛИ
+INSERT INTO Role (role_name, description) VALUES
+('Manager', 'Менеджер по лизингу'),
+('Director', 'Директор филиала'),
+('Analyst', 'Финансовый аналитик'),
+('Lawyer', 'Юрист'),
+('Accountant', 'Бухгалтер');
+GO
+
+-- ФИЛИАЛЫ
+INSERT INTO Branch (branch_name, address, phone, email, city) VALUES
+('Главный офис', 'ул. Ленина, 1', '+7 (495) 111-11-11', 'main@leasing.ru', 'Москва'),
+('Санкт-Петербург', 'Невский пр., 10', '+7 (812) 222-22-22', 'spb@leasing.ru', 'Санкт-Петербург'),
+('Казань', 'ул. Баумана, 5', '+7 (843) 333-33-33', 'kazan@leasing.ru', 'Казань');
+GO
+
+-- СОТРУДНИКИ (ФИО раздельно)
+INSERT INTO Employee (first_name, last_name, middle_name, id_role, id_branch, phone, email, hire_date, salary) VALUES
+('Иван', 'Петров', 'Сергеевич', 1, 1, '+7 (900) 111-11-11', 'petrov@leasing.ru', '2020-03-15', 80000),
+('Анна', 'Смирнова', 'Ивановна', 2, 1, '+7 (900) 222-22-22', 'smirnova@leasing.ru', '2018-06-01', 150000),
+('Дмитрий', 'Козлов', 'Александрович', 3, 2, '+7 (900) 333-33-33', 'kozlov@leasing.ru', '2021-01-10', 90000),
+('Елена', 'Новикова', 'Павловна', 4, 1, '+7 (900) 444-44-44', 'novikova@leasing.ru', '2019-09-20', 110000),
+('Алексей', 'Морозов', 'Дмитриевич', 1, 3, '+7 (900) 555-55-55', 'morozov@leasing.ru', '2022-02-14', 75000);
+GO
+
+-- ТИПЫ КЛИЕНТОВ
+INSERT INTO ClientType (type_name) VALUES
+('Individual'),
+('Legal Entity');
+GO
+
+-- КЛИЕНТЫ (ФИО раздельно)
+INSERT INTO Client (id_client_type, first_name, last_name, middle_name, company_name, inn, kpp, phone, email, address, registration_date, credit_rating) VALUES
+(1, 'Михаил', 'Волков', 'Андреевич', NULL, '7712345678', NULL, '+7 (901) 111-11-11', 'volkov@mail.ru', 'ул. Пушкина, 10', '2022-05-10', 85),
+(1, 'Ольга', 'Белова', 'Николаевна', NULL, '7787654321', NULL, '+7 (901) 222-22-22', 'belova@mail.ru', 'ул. Лермонтова, 5', '2023-01-20', 78),
+(2, NULL, NULL, NULL, 'ООО "ТрансЛогистик"', '7711223344', '771101001', '+7 (901) 333-33-33', 'info@translog.ru', 'пр. Мира, 100', '2020-11-15', 92),
+(2, NULL, NULL, NULL, 'АО "СтройМастер"', '7799887766', '779901002', '+7 (901) 444-44-44', 'contact@stroymaster.ru', 'ул. Гагарина, 25', '2019-07-03', 88),
+(1, 'Сергей', 'Орлов', 'Викторович', NULL, '7755443322', NULL, '+7 (901) 555-55-55', 'orlov@mail.ru', 'ул. Чехова, 8', '2023-08-12', 70);
+GO
+
+-- ПОСТАВЩИКИ
+INSERT INTO Supplier (supplier_name, contact_person, phone, email, address, inn, rating) VALUES
+('АвтоДилер Москва', 'Виктор Соколов', '+7 (495) 777-77-77', 'sokolov@autodealer.ru', 'ул. Автозаводская, 23', '7700112233', 95),
+('ТехноТрейд', 'Мария Кузнецова', '+7 (812) 888-88-88', 'kuznetsova@technotrade.ru', 'Невский пр., 50', '7744556677', 88),
+('ГрузАвто', 'Павел Лебедев', '+7 (843) 999-99-99', 'lebedev@gruzauto.ru', 'ул. Промышленная, 12', '7788990011', 82);
+GO
+
+-- КАТЕГОРИИ
+INSERT INTO VehicleCategory (category_name, description) VALUES
+('Sedan', 'Легковые автомобили'),
+('SUV', 'Внедорожники'),
+('Truck', 'Грузовые'),
+('Bus', 'Автобусы'),
+('Special', 'Спецтехника');
+GO
+
+-- ОБЪЕКТЫ ЛИЗИНГА
+INSERT INTO LeasingObject (id_supplier, id_category, object_name, brand, model, year, vin, license_plate, cost, purchase_date, status) VALUES
+(1, 1, 'Toyota Camry 2024', 'Toyota', 'Camry', 2024, 'JTDKN3DU5A0123456', 'А123БВ77', 3500000, '2024-01-15', 'Leased'),
+(1, 2, 'BMW X5 2023', 'BMW', 'X5', 2023, 'WBAJB0C50JB123456', 'В456ГД77', 7200000, '2023-11-20', 'Leased'),
+(2, 1, 'Mercedes E-Class', 'Mercedes', 'E200', 2024, 'WDD2130461A123456', 'Е789ЖЗ77', 5800000, '2024-02-10', 'Available'),
+(3, 3, 'Volvo FH16', 'Volvo', 'FH16', 2023, 'YV2R3E2E0DA123456', 'К012ЛМ77', 12500000, '2023-09-05', 'Leased'),
+(2, 2, 'Audi Q7 2024', 'Audi', 'Q7', 2024, 'WA1LAAF70PD123456', 'Н345ОП77', 6900000, '2024-03-01', 'Available');
+GO
+
+-- ТИПЫ ДОГОВОРОВ
+INSERT INTO ContractType (type_name, description) VALUES
+('Financial', 'Финансовый лизинг'),
+('Operating', 'Оперативный лизинг'),
+('Returnable', 'Возвратный лизинг');
+GO
+
+-- ДОГОВОРЫ
+INSERT INTO LeasingContract (id_client, id_object, id_employee, id_contract_type, contract_number, start_date, end_date, advance_amount, total_amount, interest_rate, status) VALUES
+(1, 1, 1, 1, 'LZ-2024-001', '2024-02-01', '2027-02-01', 700000, 4200000, 12.5, 'Active'),
+(3, 4, 2, 1, 'LZ-2023-015', '2023-10-01', '2028-10-01', 2500000, 15000000, 10.0, 'Active'),
+(2, 2, 1, 2, 'LZ-2024-002', '2024-03-15', '2026-03-15', 1440000, 8640000, 14.0, 'Active'),
+(4, 3, 3, 1, 'LZ-2024-003', '2024-04-01', '2029-04-01', 1160000, 6960000, 11.5, 'Pending');
+GO
+
+-- СПОСОБЫ ОПЛАТЫ
+INSERT INTO PaymentMethod (method_name) VALUES
+('Bank Transfer'),
+('Credit Card'),
+('Cash'),
+('Online Payment');
+GO
+
+-- ГРАФИК ПЛАТЕЖЕЙ
+INSERT INTO PaymentSchedule (id_contract, id_payment_method, payment_number, due_date, paid_date, amount, penalty, status) VALUES
+(1, 1, 1, '2024-03-01', '2024-03-01', 116666.67, 0, 'Paid'),
+(1, 1, 2, '2024-04-01', '2024-04-02', 116666.67, 500, 'Paid'),
+(1, 1, 3, '2024-05-01', NULL, 116666.67, 0, 'Pending'),
+(2, 1, 1, '2023-11-01', '2023-11-01', 416666.67, 0, 'Paid'),
+(2, 1, 2, '2023-12-01', '2023-12-01', 416666.67, 0, 'Paid'),
+(3, 1, 1, '2024-04-15', '2024-04-15', 360000, 0, 'Paid'),
+(3, 1, 2, '2024-05-15', NULL, 360000, 0, 'Pending');
+GO
+
+-- СТРАХОВКИ
+INSERT INTO Insurance (id_contract, insurance_company, policy_number, start_date, end_date, premium_amount, coverage_type) VALUES
+(1, 'Ингосстрах', 'IS-2024-100501', '2024-02-01', '2025-02-01', 180000, 'CASCO'),
+(2, 'Росгосстрах', 'RGS-2023-778899', '2023-10-01', '2024-10-01', 650000, 'Full'),
+(3, 'АльфаСтрахование', 'AS-2024-334455', '2024-03-15', '2025-03-15', 320000, 'CASCO');
+GO
+
+-- ОБСЛУЖИВАНИЕ
+INSERT INTO Maintenance (id_object, maintenance_date, description, cost, service_center, mileage) VALUES
+(1, '2024-06-15', 'Плановое ТО-1, замена масла', 25000, 'Toyota Center Moscow', 15000),
+(2, '2024-05-20', 'Замена тормозных колодок', 45000, 'BMW Service SPb', 28000),
+(4, '2024-04-10', 'Замена фильтров и масла', 85000, 'Volvo Service Center', 120000);
+GO
+
+-- ДОКУМЕНТЫ
+INSERT INTO Document (id_contract, document_type, file_path, upload_date, uploaded_by) VALUES
+(1, 'Contract', '/docs/contracts/LZ-2024-001.pdf', '2024-02-01', 1),
+(1, 'Invoice', '/docs/invoices/INV-001-2024.pdf', '2024-02-01', 5),
+(2, 'Contract', '/docs/contracts/LZ-2023-015.pdf', '2023-10-01', 2),
+(3, 'Act', '/docs/acts/ACT-2024-002.pdf', '2024-03-15', 1);
+GO
+
+-- ЖУРНАЛ ДЕЙСТВИЙ
+INSERT INTO AuditLog (id_employee, action, table_name, record_id, details) VALUES
+(1, 'CREATE', 'LeasingContract', 1, 'Создан договор LZ-2024-001'),
+(2, 'CREATE', 'LeasingContract', 2, 'Создан договор LZ-2023-015'),
+(1, 'UPDATE', 'PaymentSchedule', 2, 'Оплата платежа №2 с пеней');
+GO
+USE leasing_company;
+GO
+
+-- Проверяем, существует ли таблица
+IF OBJECT_ID('dbo.[User]', 'U') IS NULL
+BEGIN
+    PRINT 'Создаём таблицу [User]...';
+    
+    CREATE TABLE [User] (
+        id_user INT PRIMARY KEY IDENTITY(1,1),
+        id_employee INT NOT NULL UNIQUE,
+        login VARCHAR(50) NOT NULL UNIQUE,
+        password_hash VARCHAR(128) NOT NULL,
+        role VARCHAR(50) NOT NULL DEFAULT 'user',
+        created_at DATETIME DEFAULT GETDATE(),
+        FOREIGN KEY (id_employee) REFERENCES Employee(id_employee)
+    );
+    
+    PRINT '✅ Таблица [User] успешно создана!';
+END
+ELSE
+BEGIN
+    PRINT '⚠️ Таблица [User] уже существует.';
+END
+GO
+
+-- Проверяем, что таблица создана
+SELECT TABLE_NAME 
+FROM INFORMATION_SCHEMA.TABLES 
+WHERE TABLE_NAME = 'User';
+GO
+SELECT * FROM Role;              -- Роли
+SELECT * FROM Branch;            -- Филиалы
+SELECT * FROM Client;            -- Клиенты
+SELECT * FROM Supplier;          -- Поставщики
+SELECT * FROM LeasingObject;     -- Объекты лизинга
+SELECT * FROM LeasingContract;   -- Договоры
+SELECT * FROM PaymentSchedule;   -- График платежей
+SELECT * FROM Insurance;         -- Страховки
