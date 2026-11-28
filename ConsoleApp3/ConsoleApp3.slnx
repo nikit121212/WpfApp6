@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../ClassLibrary1/ClassLibrary1/HashPasswords.csproj" Id="65571321-afb6-4291-805a-42f33b335856" />
+  <Project Path="ConsoleApp3/ConsoleApp3.csproj" Id="1920b788-399f-4218-844d-cc66edfbd8fd" />
+</Solution>
