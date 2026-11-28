@@ -4,7 +4,7 @@ using System.Data.SqlClient;
 using ConsoleApp3.Models;
 using HashPasswords;
 
-namespace Alex_MDK01._01_HashPassword_Test
+namespace ConsoleApp3
 {
     class Program
     {
